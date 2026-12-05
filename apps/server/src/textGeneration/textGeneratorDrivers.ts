@@ -36,6 +36,8 @@ export interface TextGeneratorDriver {
     TextGeneratorRequestError,
     HttpClient.HttpClient
   >;
+  /** A cheap model for a connection test, when the API's names say which ones are cheap. */
+  readonly testModel?: (models: ReadonlyArray<TextGeneratorModel>) => string | undefined;
 }
 
 const GENERATE_TIMEOUT = "2 minutes";
@@ -263,7 +265,52 @@ const anthropic: TextGeneratorDriver = {
   ),
 };
 
+const XaiLanguageModelList = Schema.Struct({
+  models: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      input_modalities: Schema.optional(Schema.Array(Schema.String)),
+      output_modalities: Schema.optional(Schema.Array(Schema.String)),
+    }),
+  ),
+});
+
+/** Reads text and writes text; a model that leaves its modalities out is taken to. */
+const xaiTextModel = (entry: (typeof XaiLanguageModelList.Type)["models"][number]) =>
+  (entry.input_modalities ?? ["text"]).includes("text") &&
+  (entry.output_modalities ?? ["text"]).includes("text");
+
+/**
+ * Grok through xAI's API. Chat completions take the OpenAI shape, but `/models` also lists
+ * image and video models that cannot write a commit message, so models come from
+ * `/language-models`, which says what each model reads and writes.
+ */
+const xai: TextGeneratorDriver = {
+  kind: "xai",
+  generate: openAICompatible.generate,
+  listModels: (connection) => {
+    const { label } = connection;
+    let request = HttpClientRequest.get(endpoint(connection, "/language-models"));
+    if (connection.apiKey) request = HttpClientRequest.bearerToken(request, connection.apiKey);
+    return sendJson(label, request, XaiLanguageModelList).pipe(
+      Effect.map((list) =>
+        sortModels(
+          list.models.flatMap((entry) => (xaiTextModel(entry) ? (readModel(entry) ?? []) : [])),
+        ),
+      ),
+      withTimeout(label, LIST_MODELS_TIMEOUT),
+    );
+  },
+  // Fast models without reasoning answer "Reply with OK." for the least.
+  testModel: (models) =>
+    (
+      models.find((model) => /fast/i.test(model.id) && /non-reasoning/i.test(model.id)) ??
+      models.find((model) => /fast|mini/i.test(model.id))
+    )?.id,
+};
+
 export const TEXT_GENERATOR_DRIVERS: Readonly<Record<TextGeneratorKind, TextGeneratorDriver>> = {
   openaiCompatible: openAICompatible,
   anthropic,
+  xai,
 };

@@ -10,6 +10,7 @@ Open **Settings → Providers → Text generators → Add generator** (stored pe
 
 - **OpenAI** or **Anthropic**: Enter an API key.
 - **OpenRouter**: Enter an OpenRouter API key to use any model it serves.
+- **xAI**: Enter an xAI API key (from [console.x.ai](https://console.x.ai)) to use Grok. Only Grok models that read and write text are listed, so image and video models never end up writing a commit message. **Test** picks a fast non-reasoning Grok model.
 - **Custom (OpenAI-compatible)**: Enter a base URL (e.g. Ollama at `http://localhost:11434/v1` or LM Studio—`localhost` resolves on the environment's server).
 
 Click **Test** beside a model picker to verify the key works, or **Show models** to refresh the catalog. Disabling or removing a generator falls back to the environment's default text generation model.

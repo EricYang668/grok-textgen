@@ -11,6 +11,7 @@ import {
   AnthropicIcon,
   AntigravityIcon,
   ClaudeAI,
+  GrokIcon,
   Icon,
   OllamaIcon,
   OpenAI,
@@ -35,6 +36,7 @@ const PROVIDER_ICON_BY_PROVIDER: Partial<Record<ProviderDriverKind, Icon>> = {
   [ProviderDriverKind.make("anthropic")]: AnthropicIcon,
   [ProviderDriverKind.make("openrouter")]: OpenRouterIcon,
   [ProviderDriverKind.make("ollama")]: OllamaIcon,
+  [ProviderDriverKind.make("xai")]: GrokIcon,
 };
 
 const PROVIDER_TEXT_COLOR_BY_PROVIDER: Partial<Record<ProviderDriverKind, string>> = {
@@ -45,6 +47,7 @@ const PROVIDER_TEXT_COLOR_BY_PROVIDER: Partial<Record<ProviderDriverKind, string
   [ProviderDriverKind.make("anthropic")]: "text-black dark:text-white",
   [ProviderDriverKind.make("openrouter")]: "text-black dark:text-white",
   [ProviderDriverKind.make("ollama")]: "text-black dark:text-white",
+  [ProviderDriverKind.make("xai")]: "text-black dark:text-white",
 };
 
 const BUNDLED_LOGO_COLOR_BY_PROVIDER: Partial<Record<ProviderDriverKind, string>> = {

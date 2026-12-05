@@ -30,7 +30,7 @@ import { formatEnvironmentQueryError } from "./state/query";
 import { serverEnvironment } from "./state/server";
 
 export interface TextGeneratorPreset {
-  readonly id: "openai" | "openrouter" | "anthropic" | "custom";
+  readonly id: "openai" | "openrouter" | "anthropic" | "xai" | "custom";
   readonly label: string;
   readonly kind: TextGeneratorKind;
   /** Empty for a custom server, whose URL the user enters. */
@@ -51,6 +51,7 @@ export const TEXT_GENERATOR_PRESETS: ReadonlyArray<TextGeneratorPreset> = [
     kind: "anthropic",
     baseUrl: "https://api.anthropic.com/v1",
   },
+  { id: "xai", label: "xAI", kind: "xai", baseUrl: "https://api.x.ai/v1" },
   {
     id: "custom",
     label: msg("Custom (OpenAI-compatible)"),
@@ -81,6 +82,7 @@ export function textGeneratorDisplayName(
  */
 export function textGeneratorBrand(config: Pick<TextGeneratorConfig, "kind" | "baseUrl">) {
   if (config.kind === "anthropic") return ProviderDriverKind.make("anthropic");
+  if (config.kind === "xai") return ProviderDriverKind.make("xai");
   let url: URL | null = null;
   try {
     url = new URL(config.baseUrl);
@@ -90,6 +92,8 @@ export function textGeneratorBrand(config: Pick<TextGeneratorConfig, "kind" | "b
     return ProviderDriverKind.make("openrouter");
   }
   if (host === "api.openai.com") return ProviderDriverKind.make("openai");
+  // An xAI key saved as a custom OpenAI-compatible endpoint is still Grok.
+  if (host === "api.x.ai") return ProviderDriverKind.make("xai");
   if (url?.port === "11434" || host.includes("ollama")) return ProviderDriverKind.make("ollama");
   return ProviderDriverKind.make("openaiCompatible");
 }

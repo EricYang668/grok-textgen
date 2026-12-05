@@ -998,7 +998,8 @@ export const UsageLimitSourceConfig = Schema.Struct({
 });
 export type UsageLimitSourceConfig = typeof UsageLimitSourceConfig.Type;
 
-export const TextGeneratorKind = Schema.Literals(["openaiCompatible", "anthropic"]);
+/** `xai` reaches Grok through xAI's API, which lists language models apart from image and video ones. */
+export const TextGeneratorKind = Schema.Literals(["openaiCompatible", "anthropic", "xai"]);
 export type TextGeneratorKind = typeof TextGeneratorKind.Type;
 
 const TextGeneratorBaseUrl = TrimmedNonEmptyString.check(

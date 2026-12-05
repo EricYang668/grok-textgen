@@ -166,6 +166,7 @@ export const make = Effect.gen(function* () {
         // An explicit test sends one tiny request: some APIs list models without checking the key.
         const model =
           input.model ??
+          driver.testModel?.(models) ??
           (models.find((candidate) => /haiku|mini|flash|nano/i.test(candidate.id)) ?? models[0])
             ?.id;
         if (model === undefined) {

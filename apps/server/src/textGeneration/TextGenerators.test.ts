@@ -50,6 +50,12 @@ it.effect.each([
     reply: { choices: [{ message: { content: '{"title":"Fix login"}' } }] },
   },
   {
+    kind: "xai",
+    path: "/v1/chat/completions",
+    auth: ["authorization", "Bearer secret"],
+    reply: { choices: [{ message: { content: '{"title":"Fix login"}' } }] },
+  },
+  {
     kind: "anthropic",
     path: "/v1/messages",
     auth: ["x-api-key", "secret"],
@@ -186,5 +192,61 @@ it.effect("checks unsaved settings, keeping the saved key behind a redaction mar
       .pipe(Effect.provideService(FetchHttpClient.Fetch, upstream), Effect.flip);
     expect(refused.detail).toContain("policy");
     expect(seen).toHaveLength(requestsBefore);
+  }),
+);
+
+it.effect("xAI lists only models that read and write text, and tests with a fast one", () =>
+  Effect.gen(function* () {
+    const seen: Array<{ path: string; model?: string }> = [];
+    const upstream = vi.fn<typeof fetch>(async (url, init) => {
+      const path = new URL(String(url)).pathname;
+      expect(new Headers(init?.headers).get("authorization")).toBe("Bearer xai-key");
+      if (path === "/v1/chat/completions") {
+        const model = JSON.parse(String(init?.body)).model;
+        seen.push({ path, model });
+        return Response.json({ choices: [{ finish_reason: "stop", message: { content: "OK" } }] });
+      }
+      seen.push({ path });
+      return Response.json({
+        models: [
+          {
+            id: "grok-4",
+            input_modalities: ["text", "image"],
+            output_modalities: ["text"],
+          },
+          {
+            id: "grok-4-fast-non-reasoning",
+            input_modalities: ["text"],
+            output_modalities: ["text"],
+          },
+          // Writes images, so it cannot write a commit message.
+          { id: "grok-imagine-image", input_modalities: ["text"], output_modalities: ["image"] },
+          // No modalities listed: taken to read and write text.
+          { id: "grok-code-fast-1" },
+        ],
+      });
+    });
+    const generators = yield* TextGenerators.TextGenerators.pipe(
+      Effect.provide(layer({ kind: "xai", baseUrl: "https://api.x.ai/v1", apiKey: "xai-key" })),
+    );
+
+    const listed = yield* generators
+      .listModels({ id: ID, refresh: true })
+      .pipe(Effect.provideService(FetchHttpClient.Fetch, upstream));
+    expect(listed.models.map((model) => model.id)).toEqual([
+      "grok-4",
+      "grok-4-fast-non-reasoning",
+      "grok-code-fast-1",
+    ]);
+
+    const tested = yield* generators
+      .listModels({ id: ID, test: true })
+      .pipe(Effect.provideService(FetchHttpClient.Fetch, upstream));
+    expect(tested.testedModel).toBe("grok-4-fast-non-reasoning");
+    expect(seen).toEqual([
+      { path: "/v1/language-models" },
+      { path: "/v1/language-models" },
+      { path: "/v1/chat/completions", model: "grok-4-fast-non-reasoning" },
+    ]);
   }),
 );

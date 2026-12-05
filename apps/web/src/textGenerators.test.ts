@@ -1,7 +1,11 @@
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { nextTextGeneratorId } from "./textGenerators";
+import {
+  nextTextGeneratorId,
+  textGeneratorBrand,
+  textGeneratorDisplayName,
+} from "./textGenerators";
 
 describe("nextTextGeneratorId", () => {
   it("skips ids that would make a selection name another target", () => {
@@ -24,5 +28,15 @@ describe("nextTextGeneratorId", () => {
     // A driver's default instance id is taken even before it has a snapshot or config.
     expect(nextTextGeneratorId("cursor", settings, [])).toBe("cursor-2");
     expect(nextTextGeneratorId("openrouter", settings, providers)).toBe("openrouter");
+  });
+});
+
+describe("xAI text generators", () => {
+  it("show as Grok, whether saved from the preset or as a custom endpoint", () => {
+    const preset = { kind: "xai" as const, baseUrl: "https://api.x.ai/v1" };
+    const custom = { kind: "openaiCompatible" as const, baseUrl: "https://api.x.ai/v1" };
+    expect(textGeneratorBrand(preset)).toBe("xai");
+    expect(textGeneratorBrand(custom)).toBe("xai");
+    expect(textGeneratorDisplayName({ ...preset, apiKey: "", enabled: true })).toBe("xAI");
   });
 });
