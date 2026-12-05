@@ -1,3 +1,24 @@
+> [!IMPORTANT]
+> **This is an unofficial fork.** It is based on the open-source [T3 Code](https://github.com/pingdotgg/t3code) source code by **T3 Tools Inc.** and its contributors, used under the [MIT License](./LICENSE). It is not affiliated with, endorsed by, or maintained by T3 Tools Inc. The full upstream commit history is kept, and all upstream work belongs to its authors. "T3 Code" and the T3 logos are trademarks of T3 Tools Inc. (see [TRADEMARK.md](./TRADEMARK.md)).
+
+## What this fork adds: Grok (xAI API) as a text generator
+
+Maintained by [@EricYang668](https://github.com/EricYang668). All changes live on the [`feat/xai-text-generator`](../../tree/feat/xai-text-generator) branch.
+
+T3 Code can already drive the Grok Build coding agent. This fork adds the other half: using **Grok through an xAI API key** for the small background writing jobs, so thread titles, branch names, commit messages, and PR titles and descriptions come from Grok in seconds without starting a coding agent.
+
+- **New `xai` text generator** ([`textGeneratorDrivers.ts`](./apps/server/src/textGeneration/textGeneratorDrivers.ts)). Text comes from xAI's OpenAI-shaped `POST /v1/chat/completions`.
+- **Only text models are offered.** Models come from xAI's `GET /v1/language-models` and are kept only when they read and write text, so image and video models (which `/v1/models` also lists) never get picked to write a commit message.
+- **Cheap connection test.** **Test** picks a fast non-reasoning Grok model to send "Reply with OK."
+- **"xAI" preset with the Grok mark** in **Settings → Providers → Text generators**. An `api.x.ai` endpoint saved as a custom OpenAI-compatible server also shows as Grok.
+- **Tests and docs**: request shape, model filtering, and test-model choice in [`TextGenerators.test.ts`](./apps/server/src/textGeneration/TextGenerators.test.ts) and [`textGenerators.test.ts`](./apps/web/src/textGenerators.test.ts); setup in [`docs/user/text-generation.md`](./docs/user/text-generation.md).
+
+**Try it:** run the app as described below, open **Settings → Providers → Text generators → Add generator**, pick **xAI**, paste a key from [console.x.ai](https://console.x.ai), then choose a Grok model under **Settings → Threads → Text generation model**.
+
+---
+
+_The upstream T3 Code README follows, unchanged._
+
 <p align="center">
   <a href="https://t3.codes">
     <img src="./assets/prod/t3-black-web-icon-192x192.png" width="80" height="80" alt="T3 Code logo" />
